@@ -37,7 +37,6 @@ In-page view motion for [MauiReactor](https://github.com/adospace/reactorui-maui
   - [Enter and exit](#enter-and-exit)
   - [In view](#in-view)
   - [Scroll scrub](#scroll-scrub)
-  - [Layout](#layout)
   - [Collection](#collection)
   - [MotionPlayer](#motionplayer)
     - [Forward and reverse](#forward-and-reverse)
@@ -139,7 +138,7 @@ global using Reactor.Motion;
 | `Spring`, `Stagger`, `StaggerFrom`, `SlideFrom`, `ColorSpace`, `KeyframeBuilder<T>`, `Matrix4` | Recipe values. |
 | `MotionCurve` | `CubicBezier` easing. |
 | `MotionPreferences` | App-wide reduce-motion override. |
-| `VisualNodeExtensions` | `.BindMotion()`, `.EnterExit()`, `.InView()`, `.Scrub()`, `.Press()`, `.Layout()`, `.Drag()`, `.Pinch()`. |
+| `VisualNodeExtensions` | `.BindMotion()`, `.EnterExit()`, `.InView()`, `.Scrub()`, `.Press()`, `.Drag()`, `.Pinch()`. |
 | `CollectionExtensions` | `.Collection()` on a keyed collection. |
 | `MotionPlayerExtensions` | Null-safe `Forward` and `Reverse` on `MotionPlayer?`. |
 
@@ -546,26 +545,6 @@ Header().Scrub(motion, from: 0, to: 120);
 | `VisualNode.Scrub(Motion motion, double from, double to)` | Seeks from scroll offset `from` to `to`, in pixels. |
 | `VisualNode.Scrub(Func<Motion, Motion> motion, double from, double to)` | Same. The function receives an empty motion. |
 
-### Layout
-
-`Collection` slides an item that stays and changes place. `Layout` is that slide for one view that is not in a collection. A card whose slot changes from one pass to the next springs from the position it left. A sibling that grows does the same: the view below slides by the new height, and the recipe does not name that distance.
-
-```csharp
-Card()
-    .Layout(m => m.FromPlace().WithSpring(Spring.Gentle));
-```
-
-The first layout records the bounds and does not play. A later position change plays the recipe. `FromPlace` starts translation at the last origin and ends at the new one, on each axis that moved. A width or height change of at least half a device-independent pixel reveals the new size from the old one. Position and that reveal share the recipe's duration or spring. The layout pass has already applied the final size, so a sibling with `Layout` still springs from the origin it left. The reveal clips the wrapper. It does not read the measured size and does not write `HeightRequest`. A shift under half a pixel stays put.
-
-An authored `Height` or `Width` track, and an `EnterExit` that names both heights, remain the tools when the caller already knows the two sizes. The reveal does not animate a `CollectionView` cell.
-
-The translation is on the wrapper grid. `Drag` writes translation too, so leave it off this child. Other tracks on the recipe play with the slide. Reduce motion shows the new size when the change is recorded, and finishes the slide when the play starts.
-
-| Member | Role |
-|---|---|
-| `VisualNode.Layout(Motion motion)` | Plays `motion` when the view's layout position or size changes. |
-| `VisualNode.Layout(Func<Motion, Motion> motion)` | Same. The function receives an empty motion. |
-
 ### Collection
 
 `Collection` is that presence for many items. Pass the items, `itemKey`, `renderItem`, and `placeItems`. A new item plays `enterMotion`. A removed item plays `exitMotion` where it was and leaves the flow, so the others close the gap while it is still on screen. An item that stays and changes place plays `moveMotion`. The first layout records positions and does not play.
@@ -754,7 +733,7 @@ player.StatusChanged += (_, e) => { };
 
 ### Recipe callbacks
 
-These live on the recipe, so a page that uses `BindMotion`, `EnterExit`, `InView`, `Press`, `Layout`, or `Drag` does not need the player. The latest call for each one wins. `Copy` keeps a callback you do not replace. `And` keeps the right-hand callback when that side set one. A callback on a beat passed to `Add` or `Then` is not the timeline callback. Put it on the recipe that plays. A callback that throws is logged and skipped.
+These live on the recipe, so a page that uses `BindMotion`, `EnterExit`, `InView`, `Press`, or `Drag` does not need the player. The latest call for each one wins. `Copy` keeps a callback you do not replace. `And` keeps the right-hand callback when that side set one. A callback on a beat passed to `Add` or `Then` is not the timeline callback. Put it on the recipe that plays. A callback that throws is logged and skipped.
 
 ```csharp
 Card().BindMotion(m => m

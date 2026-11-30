@@ -206,38 +206,6 @@ public static class VisualNodeExtensions
     }
 
     /// <summary>
-    /// Plays <paramref name="motion"/> when this view's layout bounds change.
-    /// The first layout records the bounds and does not play. <c>FromPlace</c>
-    /// slides from the last origin. A width or height change of at least half a
-    /// device-independent pixel clips the wrapper from the old size to the new
-    /// one, on that same recipe. The layout pass has already set the new size.
-    /// This does not read that size back and does not write <c>HeightRequest</c>.
-    /// A shift under half a pixel stays put. Reduce motion shows the new size
-    /// when the change is recorded. The translation is on the wrapper. Keep
-    /// <c>Drag</c> off this child. A collection item keeps its own move.
-    /// </summary>
-    public static VisualNode Layout(this VisualNode node, Motion motion)
-    {
-        ArgumentNullException.ThrowIfNull(node);
-        ArgumentNullException.ThrowIfNull(motion);
-        return new LayoutElement(motion)
-        {
-            node
-        };
-    }
-
-    /// <summary>
-    /// Same as <see cref="Layout(VisualNode, Motion)"/>.
-    /// <paramref name="motion"/> receives an empty motion.
-    /// </summary>
-    public static VisualNode Layout(this VisualNode node, Func<Motion, Motion> motion)
-    {
-        ArgumentNullException.ThrowIfNull(node);
-        ArgumentNullException.ThrowIfNull(motion);
-        return node.Layout(motion(Motion.None));
-    }
-
-    /// <summary>
     /// Drags the child on the finger axes in <paramref name="plane"/>.
     /// On release each axis springs to a stop with <paramref name="spring"/>
     /// and keeps that axis's speed. Stops on an axis replace the two ends.
