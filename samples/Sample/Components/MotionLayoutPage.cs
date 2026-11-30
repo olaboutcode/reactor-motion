@@ -115,7 +115,7 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
 }
 
 /// <summary>
-/// Keeps the notes mounted. Opening grows the container to the content height.
+/// Keeps the notes mounted at their full height. The container clips them and grows to reveal them.
 /// </summary>
 sealed class SessionNotesState
 {
@@ -156,31 +156,34 @@ sealed class SessionNotes : Component<SessionNotesState>
 
     public override VisualNode Render()
         => Border(
-                Attach,
-                Label(_text)
-                    .FontSize(14)
-                    .TextColor(Colors.White)
-                    .VStart()
+                VStack(
+                    Attach,
+                    Label(_text)
+                        .FontSize(14)
+                        .TextColor(Colors.White)
+                        .VStart()
+                )
+                .IsClippedToBounds(true)
+                .Padding(12)
             )
-            .Padding(12)
             .BackgroundColor(Colors.White.WithAlpha(0.16f))
             .Stroke(Colors.Transparent)
             .StrokeThickness(0)
             .StrokeCornerRadius(12)
             .VStart();
 
-    void Attach(MauiControls.Border? border)
+    void Attach(MauiControls.VerticalStackLayout? notes)
     {
-        if (border is null || State.Player is not null)
+        if (notes is null || State.Player is not null)
             return;
 
-        border.HeightRequest = 0;
+        notes.HeightRequest = 0;
         State.Player = Motion.Bind(
             motion => motion
                 .HeightToContent(0)
                 .WithDuration(320)
                 .WithEasing(Easing.CubicOut),
-            border);
+            notes);
         Play();
     }
 
