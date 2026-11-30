@@ -95,7 +95,8 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
                             .TextColor(Colors.White)
                             .VCenter()
                             .GridColumn(1)
-                    ),
+                    )
+                    .Margin(0, 0, 0, 10),
                     new SessionNotes(open, notes)
                 )
                 .Spacing(0)
