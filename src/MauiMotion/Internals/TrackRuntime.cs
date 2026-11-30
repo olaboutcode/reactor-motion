@@ -16,7 +16,6 @@ internal sealed class TrackRuntime
 {
     readonly VisualElement _target;
     readonly BindableProperty _property;
-    readonly object _to;
     readonly double _begin;
     readonly double _end;
     readonly Easing _easing;
@@ -34,6 +33,8 @@ internal sealed class TrackRuntime
     readonly bool _reverse;
     readonly bool _holdBefore;
     readonly bool _holdAfter;
+    readonly bool _contentTo;
+    object _to;
     object? _from;
     object? _lastWritten;
     bool _loggedPinSkip;
@@ -85,7 +86,8 @@ internal sealed class TrackRuntime
         bool orient = false,
         bool reverse = false,
         bool holdBefore = true,
-        bool holdAfter = true)
+        bool holdAfter = true,
+        bool contentTo = false)
     {
         _target = target;
         _property = property;
@@ -107,6 +109,7 @@ internal sealed class TrackRuntime
         _reverse = reverse;
         _holdBefore = holdBefore;
         _holdAfter = holdAfter;
+        _contentTo = contentTo;
         _implicitFrom = from is null;
     }
 
@@ -244,6 +247,9 @@ internal sealed class TrackRuntime
         ForgetLastWrite();
         if (!TryTarget(out var view))
             return;
+
+        if (_contentTo && _property is not null)
+            _to = ContentSize.Along(view, _property);
 
         _loggedPinSkip = false;
         if (_transform is not null)

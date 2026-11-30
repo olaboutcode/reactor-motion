@@ -110,6 +110,12 @@ internal readonly record struct MotionTrack(
 
     /// <summary>Write the end value after <c>End</c>. An earlier cycle of the same beat leaves this off.</summary>
     public bool HoldAfter { get; init; } = true;
+
+    /// <summary>
+    /// When true, <see cref="To"/> is the content's size along <see cref="Property"/>,
+    /// measured when a forward starts. The cross size is the size the view already has.
+    /// </summary>
+    public bool ContentTo { get; init; }
 }
 
 /// <summary>

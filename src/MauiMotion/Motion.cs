@@ -719,6 +719,19 @@ public sealed class Motion
     public Motion Width(double from, double to)
         => Add(VisualElement.WidthRequestProperty, from, to);
 
+    /// <summary>
+    /// Animates <see cref="VisualElement.WidthRequest"/> from <paramref name="from"/>
+    /// to the content's width. The first forward writes <paramref name="from"/>.
+    /// The width is measured once when that forward starts, at the height the view
+    /// already has. The width axis of the measure is free. A
+    /// <see cref="VisualElement.WidthRequest"/> of 0 does not clamp it. The measured
+    /// size includes the view's padding. A height that is not positive measures the
+    /// width as 0. A reverse keeps this destination. The next forward measures again.
+    /// A seek uses this destination.
+    /// </summary>
+    public Motion WidthToContent(double from)
+        => ContentRequest(VisualElement.WidthRequestProperty, from);
+
     /// <summary>Width stops at 0–1 of this motion.</summary>
     public Motion Width(Func<KeyframeBuilder<double>, KeyframeBuilder<double>> frames)
         => AddKeyframes(VisualElement.WidthRequestProperty, SemanticTrack.None, frames);
@@ -736,6 +749,19 @@ public sealed class Motion
     /// </summary>
     public Motion Height(double from, double to)
         => Add(VisualElement.HeightRequestProperty, from, to);
+
+    /// <summary>
+    /// Animates <see cref="VisualElement.HeightRequest"/> from <paramref name="from"/>
+    /// to the content's height. The first forward writes <paramref name="from"/>.
+    /// The height is measured once when that forward starts, at the width the view
+    /// already has. The height axis of the measure is free. A
+    /// <see cref="VisualElement.HeightRequest"/> of 0 does not clamp it. The measured
+    /// size includes the view's padding. A width that is not positive measures the
+    /// height as 0. A reverse keeps this destination. The next forward measures again.
+    /// A seek uses this destination.
+    /// </summary>
+    public Motion HeightToContent(double from)
+        => ContentRequest(VisualElement.HeightRequestProperty, from);
 
     /// <summary>Height stops at 0–1 of this motion.</summary>
     public Motion Height(Func<KeyframeBuilder<double>, KeyframeBuilder<double>> frames)
@@ -1468,6 +1494,12 @@ public sealed class Motion
 
     Motion Add(BindableProperty property, object? from, object to)
         => Append(new MotionTrack(property, SemanticTrack.None, from, to, 0, 1, null, null));
+
+    Motion ContentRequest(BindableProperty property, double from)
+        => Append(new MotionTrack(property, SemanticTrack.None, from, 0d, 0, 1, null, null)
+        {
+            ContentTo = true,
+        });
 
     internal Motion Track(BindableProperty property, double from, double to)
         => Add(property, from, to);

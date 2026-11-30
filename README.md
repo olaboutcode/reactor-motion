@@ -276,11 +276,15 @@ Writes `VisualElement.BackgroundColor`. Interpolation is HSV by default. See [Co
 ```csharp
 m.Width(120)
 m.Width(72, 180)
+m.WidthToContent(0)
 m.Height(72, 180)
+m.HeightToContent(0)
 m.Height(k => k.At(0, 72).At(1, 180))
 ```
 
-Writes `WidthRequest` and `HeightRequest`.
+Writes `WidthRequest` and `HeightRequest`. `Width(to)` and `Height(to)` capture the live start on the first forward. `Width(from, to)` and `Height(from, to)` write `from` on that forward.
+
+`HeightToContent(from)` writes `from`, then animates to the content's height. That height is measured once when the forward starts, at the width the view already has. The height axis is free, so a `HeightRequest` of 0 does not clamp it. The measured size includes the view's padding. A width that is not positive measures the height as 0. `WidthToContent(from)` is the same along the width, at the height the view already has. A reverse keeps the measured destination. The next forward measures again. A seek uses that destination.
 
 #### Corner radius
 

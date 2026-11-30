@@ -115,15 +115,13 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
 }
 
 /// <summary>
-/// Keeps the notes mounted. The open height is measured from the card width.
+/// Keeps the notes mounted. Opening grows the container to the content height.
 /// </summary>
 sealed class SessionNotesState
 {
     public MotionPlayer? Player { get; set; }
 
     public bool Open { get; set; }
-
-    public bool Watching { get; set; }
 }
 
 sealed class SessionNotes : Component<SessionNotesState>
@@ -177,35 +175,9 @@ sealed class SessionNotes : Component<SessionNotesState>
             return;
 
         border.HeightRequest = 0;
-        if (State.Watching)
-            return;
-
-        State.Watching = true;
-        border.SizeChanged += (_, _) => Bind(border);
-    }
-
-    void Bind(MauiControls.Border border)
-    {
-        if (State.Player is not null)
-            return;
-
-        if (border.Parent is not MauiControls.VisualElement parent || parent.Width <= 0)
-            return;
-
-        if (border.Content is not MauiControls.Label label)
-            return;
-
-        var width = parent.Width - border.Padding.HorizontalThickness;
-        if (width <= 0)
-            return;
-
-        var height = label.Measure(width, double.PositiveInfinity).Height + border.Padding.VerticalThickness;
-        if (height <= 0)
-            return;
-
         State.Player = Motion.Bind(
             motion => motion
-                .Height(0, height)
+                .HeightToContent(0)
                 .WithDuration(320)
                 .WithEasing(Easing.CubicOut),
             border);

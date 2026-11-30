@@ -1430,7 +1430,8 @@ public sealed class MotionPlayer : IDisposable
                     trackSpringVelocity: track.TrackSpringVelocity,
                     reverse: track.Reverse,
                     holdBefore: track.HoldBefore,
-                    holdAfter: track.HoldAfter));
+                    holdAfter: track.HoldAfter,
+                    contentTo: track.ContentTo));
             }
         }
 
