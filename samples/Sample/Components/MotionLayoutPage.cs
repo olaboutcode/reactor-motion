@@ -1,23 +1,17 @@
 namespace Sample.Components;
 
 /// <summary>
-/// Opening a session reveals the new height and springs the views under those notes.
-/// Closing plays a height exit, so the session shrinks closed.
+/// The notes stay in the card. Opening grows their container to their height.
+/// Closing shrinks that container. The line under the card moves with it.
 /// </summary>
 sealed class MotionLayoutPageState
 {
-    public bool Design { get; set; }
-
-    public bool Build { get; set; }
-
-    public bool Ship { get; set; }
+    public bool Open { get; set; }
 }
 
 sealed class MotionLayoutPage : Component<MotionLayoutPageState>
 {
-    const double ShortNotes = 88;
-
-    const double LongNotes = 120;
+    const double NotesHeight = 88;
 
     public override VisualNode Render()
         => ContentPage(
@@ -27,7 +21,7 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
                     .GridRow(0),
                 ScrollView(
                     VStack(
-                        Caption("Tap a session to open its notes. The session reveals that new height, and everything under it springs from where it was. Tap it again and the notes shrink closed."),
+                        Caption("Tap the session and its notes grow to their height. The line under the card moves with them. Tap again and the notes shrink."),
                         Schedule()
                     )
                     .Spacing(16)
@@ -54,32 +48,14 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
                     "Design review",
                     "Walk the empty states, then the path from the list to the detail.",
                     Colors.OrangeRed,
-                    ShortNotes,
-                    State.Design,
-                    () => SetState(state => state.Design = !state.Design)),
-                Session(
-                    "build",
-                    "11:30",
-                    "Implementation",
-                    "Keep the notes in the day. The next session moves by their height, and that height is measured when layout runs.",
-                    Colors.Teal,
-                    LongNotes,
-                    State.Build,
-                    () => SetState(state => state.Build = !state.Build)),
-                Session(
-                    "ship",
-                    "15:00",
-                    "Release",
-                    "Ship the build, then write down what the day actually changed.",
-                    Colors.MediumPurple,
-                    ShortNotes,
-                    State.Ship,
-                    () => SetState(state => state.Ship = !state.Ship)),
+                    NotesHeight,
+                    State.Open,
+                    () => SetState(state => state.Open = !state.Open)),
                 Close()
             )
             .Spacing(10);
 
-    static VisualNode Session(
+    static MauiReactor.Border Session(
         string key,
         string when,
         string title,
@@ -104,7 +80,7 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
                             .VCenter()
                             .GridColumn(1)
                     ),
-                    Notes(open, notes, notesHeight)
+                    new SessionNotes(open, notes, notesHeight)
                 )
                 .Spacing(0)
             )
@@ -113,35 +89,92 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
             .Stroke(Colors.Transparent)
             .StrokeCornerRadius(16)
             .OnTapped(toggle)
-            .Layout(motion => motion.FromPlace().WithSpring(Spring.Gentle))
             .WithKey(key);
 
-    static VisualNode Notes(bool open, string notes, double height)
+    static MauiReactor.Label Close()
+        => Label("End of Thursday. This line moves by the height of every note that opened.")
+            .FontSize(14)
+            .TextColor(Colors.Gray)
+            .HorizontalTextAlignment(TextAlignment.Center);
+}
+
+/// <summary>
+/// Keeps the notes mounted and grows or shrinks the container height.
+/// </summary>
+sealed class SessionNotesState
+{
+    public MotionPlayer? Player { get; set; }
+
+    public bool Open { get; set; }
+}
+
+sealed class SessionNotes : Component<SessionNotesState>
+{
+    readonly bool _open;
+    readonly string _text;
+    readonly double _height;
+
+    public SessionNotes(bool open, string text, double height)
+    {
+        _open = open;
+        _text = text;
+        _height = height;
+    }
+
+    protected override void OnMounted()
+        => State.Open = _open;
+
+    protected override void OnPropsChanged()
+    {
+        if (State.Open == _open)
+            return;
+
+        State.Open = _open;
+        Play();
+    }
+
+    protected override void OnWillUnmount()
+    {
+        State.Player?.Dispose();
+        State.Player = null;
+        base.OnWillUnmount();
+    }
+
+    public override VisualNode Render()
         => Border(
-                Label(notes)
+                Attach,
+                Label(_text)
                     .FontSize(14)
                     .TextColor(Colors.White)
+                    .VStart()
             )
             .Padding(12)
             .BackgroundColor(Colors.White.WithAlpha(0.16f))
             .Stroke(Colors.Transparent)
+            .StrokeThickness(0)
             .StrokeCornerRadius(12)
-            .HeightRequest(height)
-            .EnterExit(
-                open,
-                enter: motion => motion.Height(height, height).WithDuration(1),
-                exit: motion => motion
-                    .Height(height, 0)
-                    .ScaleY(1, 0)
-                    .AnchorY(0, 0)
-                    .WithDuration(280)
-                    .WithEasing(Easing.CubicOut));
+            .VStart();
 
-    static VisualNode Close()
-        => Label("End of Thursday. This line moves by the height of every note that opened.")
-            .FontSize(14)
-            .TextColor(Colors.Gray)
-            .HorizontalTextAlignment(TextAlignment.Center)
-            .Layout(motion => motion.FromPlace().WithSpring(Spring.Gentle))
-            .WithKey("close");
+    void Attach(MauiControls.Border? border)
+    {
+        if (border is null || State.Player is not null)
+            return;
+
+        border.HeightRequest = 0;
+        State.Player = Motion.Bind(
+            motion => motion
+                .Height(0, _height)
+                .WithDuration(320)
+                .WithEasing(Easing.CubicOut),
+            border);
+        Play();
+    }
+
+    void Play()
+    {
+        if (State.Open)
+            State.Player?.Forward();
+        else
+            State.Player?.Reverse();
+    }
 }
