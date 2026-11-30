@@ -2,17 +2,19 @@ namespace Sample.Components;
 
 /// <summary>
 /// The notes stay in the card. Opening grows their container to their height.
-/// Closing shrinks that container. The line under the card moves with it.
+/// Closing shrinks that container. The sessions under the notes move with it.
 /// </summary>
 sealed class MotionLayoutPageState
 {
-    public bool Open { get; set; }
+    public bool Design { get; set; }
+
+    public bool Build { get; set; }
+
+    public bool Ship { get; set; }
 }
 
 sealed class MotionLayoutPage : Component<MotionLayoutPageState>
 {
-    const double NotesHeight = 88;
-
     public override VisualNode Render()
         => ContentPage(
             Grid("auto,*", "*",
@@ -21,7 +23,7 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
                     .GridRow(0),
                 ScrollView(
                     VStack(
-                        Caption("Tap the session and its notes grow to their height. The line under the card moves with them. Tap again and the notes shrink."),
+                        Caption("Tap a session and its notes grow to their height. The sessions under it move with that height. Tap again and the notes shrink."),
                         Schedule()
                     )
                     .Spacing(16)
@@ -48,9 +50,24 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
                     "Design review",
                     "Walk the empty states, then the path from the list to the detail.",
                     Colors.OrangeRed,
-                    NotesHeight,
-                    State.Open,
-                    () => SetState(state => state.Open = !state.Open)),
+                    State.Design,
+                    () => SetState(state => state.Design = !state.Design)),
+                Session(
+                    "build",
+                    "11:30",
+                    "Implementation",
+                    "Keep the notes in the day. The next session moves as these notes grow and shrink.",
+                    Colors.Teal,
+                    State.Build,
+                    () => SetState(state => state.Build = !state.Build)),
+                Session(
+                    "ship",
+                    "15:00",
+                    "Release",
+                    "Ship the build, then write down what the day actually changed.",
+                    Colors.MediumPurple,
+                    State.Ship,
+                    () => SetState(state => state.Ship = !state.Ship)),
                 Close()
             )
             .Spacing(10);
@@ -61,7 +78,6 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
         string title,
         string notes,
         Color color,
-        double notesHeight,
         bool open,
         Action toggle)
         => Border(
@@ -80,7 +96,7 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
                             .VCenter()
                             .GridColumn(1)
                     ),
-                    new SessionNotes(open, notes, notesHeight)
+                    new SessionNotes(open, notes)
                 )
                 .Spacing(0)
             )
@@ -99,26 +115,26 @@ sealed class MotionLayoutPage : Component<MotionLayoutPageState>
 }
 
 /// <summary>
-/// Keeps the notes mounted and grows or shrinks the container height.
+/// Keeps the notes mounted. The open height is measured from the card width.
 /// </summary>
 sealed class SessionNotesState
 {
     public MotionPlayer? Player { get; set; }
 
     public bool Open { get; set; }
+
+    public bool Watching { get; set; }
 }
 
 sealed class SessionNotes : Component<SessionNotesState>
 {
     readonly bool _open;
     readonly string _text;
-    readonly double _height;
 
-    public SessionNotes(bool open, string text, double height)
+    public SessionNotes(bool open, string text)
     {
         _open = open;
         _text = text;
-        _height = height;
     }
 
     protected override void OnMounted()
@@ -161,9 +177,35 @@ sealed class SessionNotes : Component<SessionNotesState>
             return;
 
         border.HeightRequest = 0;
+        if (State.Watching)
+            return;
+
+        State.Watching = true;
+        border.SizeChanged += (_, _) => Bind(border);
+    }
+
+    void Bind(MauiControls.Border border)
+    {
+        if (State.Player is not null)
+            return;
+
+        if (border.Parent is not MauiControls.VisualElement parent || parent.Width <= 0)
+            return;
+
+        if (border.Content is not MauiControls.Label label)
+            return;
+
+        var width = parent.Width - border.Padding.HorizontalThickness;
+        if (width <= 0)
+            return;
+
+        var height = label.Measure(width, double.PositiveInfinity).Height + border.Padding.VerticalThickness;
+        if (height <= 0)
+            return;
+
         State.Player = Motion.Bind(
             motion => motion
-                .Height(0, _height)
+                .Height(0, height)
                 .WithDuration(320)
                 .WithEasing(Easing.CubicOut),
             border);
