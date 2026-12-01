@@ -2,13 +2,13 @@
 
 In-page view motion for MauiReactor. This repo is motion only.
 
-The public package and namespace is `Reactor.Motion`. The MAUI class library project is `MauiMotion`. Recipes are built with `Motion.Define`. `Play` stays `Play`. There is no `Animate` type.
+Reactor.Motion is an independent library. It is a port of Reactor.Animate. The public package and namespace is `Reactor.Motion`. The MAUI class library project is `MauiMotion`. Recipes are built with `Motion.Define`. `Play` stays `Play`.
 
 ## Scope
 
 Recipes, `MotionPlayer`, springs, stagger, keyframes, timelines, path, and matrix transforms. Fade, slide, and scale are motions.
 
-Shared-element flights are a future `Reactor.Hero` package. They are not in this repo. `Reactor.Animate` is unchanged until both packages exist.
+Shared-element flights are a future `Reactor.Hero` package. They are not in this repo.
 
 ## Seam
 

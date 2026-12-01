@@ -1,14 +1,12 @@
 # Reactor.Motion
 
-In-page view motion for MauiReactor. The public package and namespace are `Reactor.Motion`. The class library project is `src/MauiMotion`. Recipes are built with `Motion`. There is no `Animate` type.
+Reactor.Motion is an independent library for in-page view motion in MauiReactor. It is a port of Reactor.Animate. The public package and namespace are `Reactor.Motion`. The class library project is `src/MauiMotion`. Recipes are built with `Motion`.
 
-`docs/PLAN.md` is the scope and publish plan. `README.md` is the public API. XML comments on public members are part of that API.
+`docs/PLAN.md` is the scope and publish plan. `README.md` is the public API. XML comments on public members are part of that API. `llms.txt` is the agent index. It links these docs and does not restate them.
 
 ## Scope
 
 This repo is motion only. Shared-element flights belong in a future `Reactor.Hero` package. `MotionPins` stays internal until that package exists.
-
-Do not reference `Reactor.Animate` from this repo. The two packages both export `BindMotion` and `ColorSpace`.
 
 Lottie and Rive play authored files. They are not a model for this API.
 
@@ -84,6 +82,7 @@ Update every doc the change affects in the same change.
 - Public behavior: `README.md` and the XML comments on the public members.
 - Scope or publish rules: `docs/PLAN.md`.
 - Agent workflow or build rules: `AGENTS.md`.
+- Agent index: `llms.txt`. Keep it a link list.
 
 Leave a doc describing the behavior that the code now has. A sample-only change updates the README samples paragraph when that paragraph lists the page.
 

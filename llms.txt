@@ -1,0 +1,22 @@
+# Reactor.Motion
+
+> In-page view motion for MauiReactor. A recipe is a Motion. MotionPlayer binds that recipe to views and plays it.
+
+BindMotion creates the player on Loaded and does not play. One player owns each property it writes.
+
+```csharp
+Label("Hello").BindMotion(
+    Motion.Define(m => m.Opacity(0, 1)),
+    player => _player = player);
+await _player.ForwardAsync();
+```
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/olaboutcode/reactor-motion/main/README.md): the public API, with a call for each behavior
+- [AGENTS.md](https://raw.githubusercontent.com/olaboutcode/reactor-motion/main/AGENTS.md): the motion model and the workflow for this repo
+- [Plan](https://raw.githubusercontent.com/olaboutcode/reactor-motion/main/docs/PLAN.md): scope and publish rules
+
+## Sample
+
+- [Gallery](https://github.com/olaboutcode/reactor-motion/tree/main/samples/Sample): a MauiReactor gallery of these recipes
