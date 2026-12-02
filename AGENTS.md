@@ -6,7 +6,7 @@ Reactor.Motion is an independent library for in-page view motion in MauiReactor.
 
 ## Scope
 
-This repo is motion only. Shared-element flights belong in a future `Reactor.Hero` package. `MotionPins` stays internal until that package exists.
+This repo is motion only. `MotionPins` stays internal.
 
 Lottie and Rive play authored files. They are not a model for this API.
 
