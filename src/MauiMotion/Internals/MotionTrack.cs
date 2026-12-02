@@ -98,9 +98,16 @@ internal readonly record struct MotionTrack(
     public bool Orient { get; init; }
 
     /// <summary>
-    /// Index of the bound view this track plays on. Null plays on every bound view.
+    /// Index of the bound view this track plays on. Null plays on every bound view
+    /// unless <see cref="TargetName"/> is set.
     /// </summary>
     public int? Target { get; init; }
+
+    /// <summary>
+    /// Name of the bound view this track plays on. Null plays by <see cref="Target"/>.
+    /// The name is resolved when the player is created.
+    /// </summary>
+    public string? TargetName { get; init; }
 
     /// <summary>Play this slice from <c>To</c> back to <c>From</c>. A yoyo pass sets it.</summary>
     public bool Reverse { get; init; }

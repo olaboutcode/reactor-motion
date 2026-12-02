@@ -1,7 +1,7 @@
 namespace Sample.Components;
 
 /// <summary>
-/// Sequence, overlap, a beat callback, a box and an image on one timeline, hold, yoyo, repeat, a beat that plays twice, stagger, and a spring.
+/// Sequence, overlap, a beat callback, a box and an image on one timeline, named targets, hold, yoyo, repeat, a beat that plays twice, stagger, and a spring.
 /// </summary>
 sealed class MotionTimelinePage : Component
 {
@@ -13,6 +13,8 @@ sealed class MotionTimelinePage : Component
     MauiControls.Label? _beatName;
     MauiControls.BoxView? _offsetBox;
     MauiControls.Image? _offsetImage;
+    MauiControls.BoxView? _namedBox;
+    MauiControls.Image? _namedImage;
     MauiControls.BoxView? _hold;
     MauiControls.BoxView? _yoyo;
     MauiControls.BoxView? _repeat;
@@ -26,6 +28,7 @@ sealed class MotionTimelinePage : Component
     MotionPlayer? _overlapPlayer;
     MotionPlayer? _beatPlayer;
     MotionPlayer? _offsetPlayer;
+    MotionPlayer? _namedPlayer;
     MotionPlayer? _holdPlayer;
     MotionPlayer? _yoyoPlayer;
     MotionPlayer? _repeatPlayer;
@@ -39,6 +42,7 @@ sealed class MotionTimelinePage : Component
         _overlapPlayer?.Dispose();
         _beatPlayer?.Dispose();
         _offsetPlayer?.Dispose();
+        _namedPlayer?.Dispose();
         _holdPlayer?.Dispose();
         _yoyoPlayer?.Dispose();
         _repeatPlayer?.Dispose();
@@ -49,6 +53,7 @@ sealed class MotionTimelinePage : Component
         _overlapPlayer = null;
         _beatPlayer = null;
         _offsetPlayer = null;
+        _namedPlayer = null;
         _holdPlayer = null;
         _yoyoPlayer = null;
         _repeatPlayer = null;
@@ -111,6 +116,7 @@ sealed class MotionTimelinePage : Component
                         .HCenter(),
                         Actions(Button("Play", () => _ = Play(_offsetPlayer, RestOffset))),
                         Rule(),
+                        Names(),
                         Label("Hold")
                             .FontSize(16)
                             .HCenter(),
@@ -186,6 +192,38 @@ sealed class MotionTimelinePage : Component
             Caption("The slide plays, then jumps back and plays again."),
             Lane(Colors.DarkOrange, 80, box => _repeat = box, BindRepeat),
             Actions(Button("Play", () => _ = Play(_repeatPlayer, RestRepeat))),
+            Rule()
+        )
+        .Spacing(12);
+
+    MauiReactor.VStack Names()
+        => VStack(
+            Label("Names")
+                .FontSize(16)
+                .HCenter(),
+            Caption("The box is the pair named box. The image is the second pair, so its turn uses target 1."),
+            HStack(
+                VStack(
+                    Label("Box")
+                        .FontSize(12)
+                        .TextColor(Colors.SteelBlue)
+                        .HCenter(),
+                    Lane(Colors.SteelBlue, 48, box => _namedBox = box, BindNamed)
+                )
+                .Spacing(6),
+                VStack(
+                    Label("Image")
+                        .FontSize(12)
+                        .TextColor(Colors.SteelBlue)
+                        .HCenter(),
+                    Picture(image => _namedImage = image, BindNamed)
+                )
+                .Spacing(6)
+                .VCenter()
+            )
+            .Spacing(24)
+            .HCenter(),
+            Actions(Button("Play", () => _ = Play(_namedPlayer, RestNamed))),
             Rule()
         )
         .Spacing(12);
@@ -300,6 +338,11 @@ sealed class MotionTimelinePage : Component
             .Add(Motion.Define(m => m.TranslateX(0, 48).WithDuration(300)), id: "slide", target: 0)
             .Add(Motion.Define(m => m.Rotate(0, 80).WithDuration(300)), at: 100, id: "turn", target: 1);
 
+    static Motion NamedMotion()
+        => Motion.Timeline(easing: Easing.CubicOut)
+            .Add(Motion.Define(m => m.TranslateX(0, 48).WithDuration(300)), target: "box")
+            .Add(Motion.Define(m => m.Rotate(0, 80).WithDuration(300)), at: 100, target: 1);
+
     static Motion HoldMotion()
         => Motion.Timeline(duration: 280, easing: Easing.CubicOut, delay: 360)
             .Add(Motion.Define(m => m.FadeIn()))
@@ -367,6 +410,15 @@ sealed class MotionTimelinePage : Component
         _offsetPlayer?.Dispose();
         RestOffset();
         _offsetPlayer = OffsetMotion().Bind([_offsetBox, _offsetImage]);
+    }
+
+    void BindNamed()
+    {
+        if (_namedBox is null || _namedImage is null)
+            return;
+        _namedPlayer?.Dispose();
+        RestNamed();
+        _namedPlayer = NamedMotion().Bind((_namedBox, "box"), (_namedImage, "image"));
     }
 
     void BindHold()
@@ -469,6 +521,15 @@ sealed class MotionTimelinePage : Component
         if (_offsetImage is null)
             return;
         _offsetImage.Rotation = 0;
+    }
+
+    void RestNamed()
+    {
+        if (_namedBox is not null)
+            _namedBox.TranslationX = 0;
+        if (_namedImage is null)
+            return;
+        _namedImage.Rotation = 0;
     }
 
     void RestHold()

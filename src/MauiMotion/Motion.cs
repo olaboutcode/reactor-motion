@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using MauiReactor;
 using Microsoft.Maui.Controls.Shapes;
 
@@ -950,9 +951,21 @@ public sealed class Motion
     /// values: last wins.
     /// <paramref name="target"/> follows the arguments of Bind. <c>0</c> is the first view, <c>1</c> the second.
     /// Null plays this beat on every bound view. A negative index throws.
+    /// A string target names the view in a <c>(view, name)</c> pair. An indexed beat and a named beat can share one timeline.
     /// </summary>
     public Motion Add(Motion child, uint at = 0, string? id = null, int? target = null)
         => Add(child, at, id, followsEnd: false, target);
+
+    /// <summary>
+    /// Places <paramref name="child"/> on the view named <paramref name="target"/>.
+    /// The name is the second item of a <c>(view, name)</c> pair passed to Bind.
+    /// Same window rules as <see cref="Add(Motion, uint, string?, int?)"/>.
+    /// A blank name, or a name the bind did not receive, throws when the player is created.
+    /// </summary>
+    // Lower than the int target overload, so an omitted target and a beat id stay there.
+    [OverloadResolutionPriority(-1)]
+    public Motion Add(Motion child, uint at = 0, string? id = null, string? target = null)
+        => Add(child, at, id, followsEnd: false, target: null, targetName: target);
 
     /// <summary>
     /// Builds <paramref name="configure"/> from an empty motion and places it at
@@ -965,21 +978,54 @@ public sealed class Motion
     }
 
     /// <summary>
+    /// Builds <paramref name="configure"/> from an empty motion and places it on the view named <paramref name="target"/>.
+    /// Same rules as <see cref="Add(Motion, uint, string?, string?)"/>.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Motion Add(Func<Motion, Motion> configure, uint at = 0, string? id = null, string? target = null)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        return Add(configure(None), at, id, target);
+    }
+
+    /// <summary>
     /// Appends <paramref name="next"/> after the current span.
     /// <paramref name="offset"/> is milliseconds from that end. Positive waits, negative overlaps the previous beat.
     /// The start clamps at 0. A delay on <paramref name="next"/> waits that much longer.
     /// On a timeline, a later <see cref="WithDuration"/> keeps this offset from the new end.
     /// Use <see cref="Add(Motion, uint, string?, int?)"/> to start at an absolute time.
     /// <paramref name="target"/> follows the arguments of Bind. <c>0</c> is the first view, <c>1</c> the second.
+    /// A string target names the view. <paramref name="id"/> still names the beat, so <c>Then(motion, "box")</c> sets the id.
     /// </summary>
     public Motion Then(Motion next, string? id = null, int? target = null, int offset = 0)
         => Add(next, Duration, id, followsEnd: true, target, offset);
+
+    /// <summary>
+    /// Appends <paramref name="next"/> on the view named <paramref name="target"/>.
+    /// Same rules as <see cref="Then(Motion, string?, int?, int)"/>.
+    /// <c>Then(motion, "box")</c> sets <paramref name="id"/>. The view name is <c>target</c>.
+    /// </summary>
+    // Lower than the int target overload, so Then(motion, "box") stays the beat id.
+    [OverloadResolutionPriority(-1)]
+    public Motion Then(Motion next, string? id = null, string? target = null, int offset = 0)
+        => Add(next, Duration, id, followsEnd: true, target: null, offset: offset, targetName: target);
 
     /// <summary>
     /// Builds <paramref name="configure"/> from an empty motion and appends it
     /// after the current span. Same rules as <see cref="Then(Motion, string?, int?, int)"/>.
     /// </summary>
     public Motion Then(Func<Motion, Motion> configure, string? id = null, int? target = null, int offset = 0)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        return Then(configure(None), id, target, offset);
+    }
+
+    /// <summary>
+    /// Builds <paramref name="configure"/> from an empty motion and appends it on the view named <paramref name="target"/>.
+    /// Same rules as <see cref="Then(Motion, string?, string?, int)"/>.
+    /// </summary>
+    [OverloadResolutionPriority(-1)]
+    public Motion Then(Func<Motion, Motion> configure, string? id = null, string? target = null, int offset = 0)
     {
         ArgumentNullException.ThrowIfNull(configure);
         return Then(configure(None), id, target, offset);
@@ -1166,6 +1212,52 @@ public sealed class Motion
         => MotionPlayer.Create(this, targets as IReadOnlyList<VisualElement> ?? [.. targets]);
 
     /// <summary>
+    /// Binds this recipe to named views. The view comes first, then its name.
+    /// The order is the index order and the stagger order. Does not start playback.
+    /// A blank name, the same name twice, or a name a beat uses that was not bound
+    /// throws when the player is created.
+    /// </summary>
+    public MotionPlayer Bind(
+        (VisualElement View, string Name) target,
+        params (VisualElement View, string Name)[] rest)
+    {
+        var extra = rest ?? [];
+        var views = new VisualElement[1 + extra.Length];
+        var names = new string?[views.Length];
+        CopyPair(target, views, names, 0);
+        for (var i = 0; i < extra.Length; i++)
+            CopyPair(extra[i], views, names, i + 1);
+        return MotionPlayer.Create(this, views, names: names);
+    }
+
+    /// <summary>
+    /// Binds this recipe to <paramref name="targets"/>. Each pair is the view, then its name.
+    /// The order is the index order and the stagger order. Does not start playback.
+    /// </summary>
+    public MotionPlayer Bind(IEnumerable<(VisualElement View, string Name)> targets)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        var list = targets as IReadOnlyList<(VisualElement View, string Name)> ?? [.. targets];
+        var views = new VisualElement[list.Count];
+        var names = new string?[list.Count];
+        for (var i = 0; i < list.Count; i++)
+            CopyPair(list[i], views, names, i);
+        return MotionPlayer.Create(this, views, names: names);
+    }
+
+    static void CopyPair(
+        (VisualElement View, string Name) pair,
+        VisualElement[] views,
+        string?[] names,
+        int index)
+    {
+        if (pair.View is null)
+            throw new ArgumentNullException(nameof(pair));
+        views[index] = pair.View;
+        names[index] = pair.Name;
+    }
+
+    /// <summary>
     /// Builds a recipe by applying <paramref name="configure"/> to an empty motion.
     /// </summary>
     public static Motion Define(Func<Motion, Motion> configure)
@@ -1289,6 +1381,50 @@ public sealed class Motion
         => Bind(configure(None), targets);
 
     /// <summary>
+    /// Binds <paramref name="motion"/> to named views. The view comes first, then its name.
+    /// The order is the index order and the stagger order. Does not start playback.
+    /// </summary>
+    public static MotionPlayer Bind(
+        Motion motion,
+        (VisualElement View, string Name) target,
+        params (VisualElement View, string Name)[] rest)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        return motion.Bind(target, rest);
+    }
+
+    /// <summary>
+    /// Binds <paramref name="motion"/> to <paramref name="targets"/>.
+    /// Each pair is the view, then its name. Does not start playback.
+    /// </summary>
+    public static MotionPlayer Bind(
+        Motion motion,
+        IEnumerable<(VisualElement View, string Name)> targets)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        return motion.Bind(targets);
+    }
+
+    /// <summary>
+    /// Builds a recipe from an empty motion, then binds it to named views.
+    /// Does not start playback.
+    /// </summary>
+    public static MotionPlayer Bind(
+        Func<Motion, Motion> configure,
+        (VisualElement View, string Name) target,
+        params (VisualElement View, string Name)[] rest)
+        => Bind(configure(None), target, rest);
+
+    /// <summary>
+    /// Builds a recipe from an empty motion, then binds it to named views.
+    /// Does not start playback.
+    /// </summary>
+    public static MotionPlayer Bind(
+        Func<Motion, Motion> configure,
+        IEnumerable<(VisualElement View, string Name)> targets)
+        => Bind(configure(None), targets);
+
+    /// <summary>
     /// Binds <paramref name="motion"/> and starts it forward.
     /// Keep the player to pause or reverse.
     /// </summary>
@@ -1316,6 +1452,50 @@ public sealed class Motion
         Func<Motion, Motion> configure,
         IEnumerable<VisualElement> targets)
         => Play(configure(None), [.. targets]);
+
+    /// <summary>
+    /// Binds <paramref name="motion"/> to named views and starts it forward.
+    /// The view comes first, then its name. Keep the player to pause or reverse.
+    /// </summary>
+    public static MotionPlayer Play(
+        Motion motion,
+        (VisualElement View, string Name) target,
+        params (VisualElement View, string Name)[] rest)
+    {
+        var player = Bind(motion, target, rest);
+        player.Forward();
+        return player;
+    }
+
+    /// <summary>
+    /// Binds <paramref name="motion"/> to named views and starts it forward.
+    /// Each pair is the view, then its name.
+    /// </summary>
+    public static MotionPlayer Play(
+        Motion motion,
+        IEnumerable<(VisualElement View, string Name)> targets)
+    {
+        var player = Bind(motion, targets);
+        player.Forward();
+        return player;
+    }
+
+    /// <summary>
+    /// Builds a recipe from an empty motion, binds it to named views, and starts it forward.
+    /// </summary>
+    public static MotionPlayer Play(
+        Func<Motion, Motion> configure,
+        (VisualElement View, string Name) target,
+        params (VisualElement View, string Name)[] rest)
+        => Play(configure(None), target, rest);
+
+    /// <summary>
+    /// Builds a recipe from an empty motion, binds it to named views, and starts it forward.
+    /// </summary>
+    public static MotionPlayer Play(
+        Func<Motion, Motion> configure,
+        IEnumerable<(VisualElement View, string Name)> targets)
+        => Play(configure(None), targets);
 
     /// <summary>
     /// Binds <paramref name="plane"/> to <paramref name="target"/> and waits.
@@ -1453,6 +1633,26 @@ public sealed class Motion
         => ForwardAsync(configure(None), targets, cancellationToken);
 
     /// <summary>
+    /// Binds <paramref name="motion"/> to named views and plays it forward.
+    /// Each pair is the view, then its name. Cancellation does not throw.
+    /// </summary>
+    public static Task ForwardAsync(
+        Motion motion,
+        IEnumerable<(VisualElement View, string Name)> targets,
+        CancellationToken cancellationToken = default)
+        => MotionPlayerExtensions.ForwardAsync(Bind(motion, targets), cancellationToken);
+
+    /// <summary>
+    /// Builds a recipe from an empty motion, binds it to named views, and plays it forward.
+    /// Cancellation does not throw.
+    /// </summary>
+    public static Task ForwardAsync(
+        Func<Motion, Motion> configure,
+        IEnumerable<(VisualElement View, string Name)> targets,
+        CancellationToken cancellationToken = default)
+        => ForwardAsync(configure(None), targets, cancellationToken);
+
+    /// <summary>
     /// Binds <paramref name="motion"/> to <paramref name="target"/> and plays it in reverse.
     /// A later bind that writes one of these properties replaces that part of this run. Cancellation does not throw.
     /// </summary>
@@ -1489,6 +1689,26 @@ public sealed class Motion
     public static Task ReverseAsync(
         Func<Motion, Motion> configure,
         IEnumerable<VisualElement> targets,
+        CancellationToken cancellationToken = default)
+        => ReverseAsync(configure(None), targets, cancellationToken);
+
+    /// <summary>
+    /// Binds <paramref name="motion"/> to named views and plays it in reverse.
+    /// Each pair is the view, then its name. Cancellation does not throw.
+    /// </summary>
+    public static Task ReverseAsync(
+        Motion motion,
+        IEnumerable<(VisualElement View, string Name)> targets,
+        CancellationToken cancellationToken = default)
+        => MotionPlayerExtensions.ReverseAsync(Bind(motion, targets), cancellationToken);
+
+    /// <summary>
+    /// Builds a recipe from an empty motion, binds it to named views, and plays it in reverse.
+    /// Cancellation does not throw.
+    /// </summary>
+    public static Task ReverseAsync(
+        Func<Motion, Motion> configure,
+        IEnumerable<(VisualElement View, string Name)> targets,
         CancellationToken cancellationToken = default)
         => ReverseAsync(configure(None), targets, cancellationToken);
 
@@ -1727,6 +1947,12 @@ public sealed class Motion
                     continue;
                 if (prior.Target is int left && next.Target is int right && left != right)
                     continue;
+                if (prior.TargetName is string leftName
+                    && next.TargetName is string rightName
+                    && !string.Equals(leftName, rightName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 if (prior.Begin < next.End && next.Begin < prior.End)
                 {
                     System.Diagnostics.Debug.WriteLine(
@@ -1812,7 +2038,14 @@ public sealed class Motion
     static IReadOnlyList<NamedSpan> PutSpan(IReadOnlyList<NamedSpan> spans, NamedSpan next)
         => CompactSpans(ConcatSpans(spans, [next]));
 
-    Motion Add(Motion child, uint at, string? id, bool followsEnd, int? target = null, int offset = 0)
+    Motion Add(
+        Motion child,
+        uint at,
+        string? id,
+        bool followsEnd,
+        int? target = null,
+        int offset = 0,
+        string? targetName = null)
     {
         ArgumentNullException.ThrowIfNull(child);
         if (target is < 0)
@@ -1846,6 +2079,8 @@ public sealed class Motion
         var shifted = Shift(childTracks, childStart, window, newSpan);
         if (target is int index)
             shifted = WithTarget(shifted, index);
+        else if (targetName is not null)
+            shifted = WithTargetName(shifted, targetName);
         var childSpans = ShiftSpans(child._spans, childStart, pass, newSpan);
         if (trackBeats)
         {
@@ -2263,7 +2498,16 @@ public sealed class Motion
     {
         var copy = new MotionTrack[tracks.Count];
         for (var i = 0; i < tracks.Count; i++)
-            copy[i] = tracks[i] with { Target = target };
+            copy[i] = tracks[i] with { Target = target, TargetName = null };
+
+        return copy;
+    }
+
+    static MotionTrack[] WithTargetName(IReadOnlyList<MotionTrack> tracks, string name)
+    {
+        var copy = new MotionTrack[tracks.Count];
+        for (var i = 0; i < tracks.Count; i++)
+            copy[i] = tracks[i] with { Target = null, TargetName = name };
 
         return copy;
     }

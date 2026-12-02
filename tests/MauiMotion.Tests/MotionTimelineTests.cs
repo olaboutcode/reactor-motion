@@ -604,6 +604,175 @@ public sealed class MotionTimelineTests
     }
 
     [Fact]
+    public void Timeline_named_target_plays_the_named_view_and_an_index()
+    {
+        var box = new BoxView { TranslationX = 0, ScaleX = 1, ScaleY = 1 };
+        var image = new BoxView { TranslationX = 0, ScaleX = 1, ScaleY = 1 };
+        var clock = new MotionClock(manual: true);
+        var motion = Motion.Timeline(easing: Easing.Linear)
+            .Add(m => m.TranslateX(0, 300).WithDuration(300), target: "box")
+            .Add(m => m.Scale(1, 2).WithDuration(300), at: 100, target: 1);
+        var player = MotionPlayer.Create(motion, [box, image], clock, ["box", "image"]);
+
+        _ = player.ForwardAsync();
+        clock.Tick(100);
+        Assert.Equal(100, box.TranslationX, 3);
+        Assert.Equal(1, box.ScaleX, 3);
+        Assert.Equal(0, image.TranslationX, 3);
+        Assert.Equal(1, image.ScaleX, 3);
+
+        clock.Tick(150);
+        Assert.Equal(250, box.TranslationX, 3);
+        Assert.Equal(1.5, image.ScaleX, 3);
+        Assert.Equal(1.5, image.ScaleY, 3);
+        Assert.Equal(1, box.ScaleX, 3);
+
+        clock.Tick(150);
+        Assert.Equal(300, box.TranslationX, 3);
+        Assert.Equal(2, image.ScaleX, 3);
+        Assert.Equal(0, image.TranslationX, 3);
+    }
+
+    [Fact]
+    public void Timeline_named_target_follows_the_pair_when_it_is_not_first()
+    {
+        var box = new BoxView { TranslationX = 0 };
+        var image = new BoxView { TranslationX = 0 };
+        var clock = new MotionClock(manual: true);
+        var motion = Motion.Timeline(easing: Easing.Linear)
+            .Add(m => m.TranslateX(0, 300).WithDuration(300), target: "image");
+        var player = MotionPlayer.Create(motion, [box, image], clock, ["box", "image"]);
+
+        _ = player.ForwardAsync();
+        clock.Tick(300);
+        Assert.Equal(0, box.TranslationX, 3);
+        Assert.Equal(300, image.TranslationX, 3);
+    }
+
+    [Fact]
+    public void Timeline_named_target_ignores_stagger()
+    {
+        var box = new BoxView { TranslationX = 0 };
+        var image = new BoxView { TranslationX = 0 };
+        var clock = new MotionClock(manual: true);
+        var motion = Motion.Timeline(easing: Easing.Linear, stagger: new Stagger(100))
+            .Add(m => m.TranslateX(0, 300).WithDuration(300), target: "image");
+        var player = MotionPlayer.Create(motion, [box, image], clock, ["box", "image"]);
+
+        _ = player.ForwardAsync();
+        clock.Tick(150);
+        Assert.Equal(0, box.TranslationX, 3);
+        Assert.Equal(150, image.TranslationX, 3);
+    }
+
+    [Fact]
+    public void Timeline_named_bind_plays_each_pair()
+    {
+        var box = new BoxView { TranslationX = 0, ScaleX = 1, ScaleY = 1 };
+        var image = new BoxView { TranslationX = 0, ScaleX = 1, ScaleY = 1 };
+        var motion = Motion.Timeline(easing: Easing.Linear)
+            .Add(m => m.TranslateX(0, 48).WithDuration(300), target: "box")
+            .Add(m => m.Scale(1, 2).WithDuration(300), at: 100, target: 1)
+            .WithReduceMotion(true);
+        var player = motion.Bind((box, "box"), (image, "image"));
+
+        Assert.True(player.ForwardAsync().IsCompletedSuccessfully);
+        Assert.Equal(48, box.TranslationX, 3);
+        Assert.Equal(1, box.ScaleX, 3);
+        Assert.Equal(0, image.TranslationX, 3);
+        Assert.Equal(2, image.ScaleX, 3);
+        Assert.Equal(2, image.ScaleY, 3);
+    }
+
+    [Fact]
+    public void Timeline_named_target_rejects_a_missing_name()
+    {
+        var motion = Motion.Timeline().Add(m => m.FadeIn(), target: "missing");
+        Assert.Throws<ArgumentException>(() => motion.Bind((new BoxView(), "box")));
+    }
+
+    [Fact]
+    public void Timeline_named_target_rejects_a_duplicate_name()
+    {
+        var motion = Motion.Timeline().Add(m => m.FadeIn());
+        Assert.Throws<ArgumentException>(() =>
+            motion.Bind((new BoxView(), "box"), (new BoxView(), "box")));
+    }
+
+    [Fact]
+    public void Timeline_named_target_rejects_a_blank_name()
+    {
+        var motion = Motion.Timeline().Add(m => m.FadeIn());
+        Assert.Throws<ArgumentException>(() => motion.Bind((new BoxView(), " ")));
+    }
+
+    [Fact]
+    public void Timeline_named_target_rejects_a_blank_beat_name_when_the_player_is_created()
+    {
+        var motion = Motion.Timeline().Add(m => m.FadeIn(), target: " ");
+        Assert.Throws<ArgumentException>(() => motion.Bind((new BoxView(), "box")));
+    }
+
+    [Fact]
+    public void Timeline_named_target_rejects_an_index_only_bind()
+    {
+        var motion = Motion.Timeline().Add(m => m.FadeIn(), target: "box");
+        Assert.Throws<ArgumentException>(() => MotionPlayer.Create(motion, [new BoxView()]));
+    }
+
+    [Fact]
+    public void Timeline_named_bind_rejects_a_null_view()
+    {
+        var motion = Motion.Timeline().Add(m => m.FadeIn());
+        Assert.Throws<ArgumentNullException>(() => motion.Bind((null!, "box")));
+    }
+
+    [Fact]
+    public void Then_positional_string_names_the_beat()
+    {
+        var box = new BoxView { TranslationX = 0 };
+        var image = new BoxView { TranslationX = 0 };
+        var clock = new MotionClock(manual: true);
+        var hits = 0;
+        var motion = Motion.Timeline(duration: 100, easing: Easing.Linear)
+            .Add(m => m.FadeIn())
+            .Then(m => m.TranslateX(0, 40).WithDuration(100), "slide")
+            .OnBeat("slide", () => hits++);
+        var player = MotionPlayer.Create(motion, [box, image], clock);
+
+        _ = player.ForwardAsync();
+        clock.Tick(100);
+        Assert.Equal(1, hits);
+        clock.Tick(100);
+        Assert.Equal(40, box.TranslationX, 3);
+        Assert.Equal(40, image.TranslationX, 3);
+    }
+
+    [Fact]
+    public void Then_target_names_the_view_and_the_id_names_the_beat()
+    {
+        var box = new BoxView { TranslationX = 0 };
+        var image = new BoxView { TranslationX = 0 };
+        var clock = new MotionClock(manual: true);
+        var hits = 0;
+        var motion = Motion.Timeline(easing: Easing.Linear)
+            .Add(m => m.Opacity(0, 1).WithDuration(100))
+            .Then(m => m.TranslateX(0, 40).WithDuration(100), "slide", target: "image")
+            .OnBeat("slide", () => hits++);
+        var player = MotionPlayer.Create(motion, [box, image], clock, ["box", "image"]);
+
+        _ = player.ForwardAsync();
+        Assert.Equal(0, hits);
+        clock.Tick(100);
+        Assert.Equal(1, hits);
+        Assert.Equal(0, box.TranslationX, 3);
+        Assert.Equal(0, image.TranslationX, 3);
+        clock.Tick(50);
+        Assert.Equal(0, box.TranslationX, 3);
+        Assert.Equal(20, image.TranslationX, 3);
+    }
+
+    [Fact]
     public void OnBeat_runs_when_forward_playback_enters_the_beat()
     {
         var slide = 0;

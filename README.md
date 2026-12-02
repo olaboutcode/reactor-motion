@@ -408,12 +408,17 @@ player.Forward();
 | `Timeline(Func<Motion, Motion> configure, string? id = null)` | First beat of a timeline. `id` names it for `Seek`. |
 | `Bind(Motion motion, VisualElement target)` | Bind one view. Does not start. |
 | `Bind(Motion motion, IEnumerable<VisualElement> targets)` | Bind many views. Does not start. The order is the stagger order. |
+| `Bind(Motion motion, (VisualElement View, string Name) target, params (VisualElement View, string Name)[] rest)` | Bind named views. The view comes first. The order is the index order and the stagger order. |
+| `Bind(Motion motion, IEnumerable<(VisualElement View, string Name)> targets)` | Bind a list of named views. |
 | `Bind(Func<Motion, Motion> configure, VisualElement target)` | Define, then bind. |
 | `Bind(Func<Motion, Motion> configure, IEnumerable<VisualElement> targets)` | Define, then bind. |
+| `Bind(Func<Motion, Motion> configure, (VisualElement View, string Name) target, params ... rest)` | Define, then bind named views. |
 | `Play(Motion motion, params VisualElement[] targets)` | Bind and start forward. Returns the player. |
+| `Play(Motion motion, (VisualElement View, string Name) target, params ... rest)` | Bind named views and start forward. |
 | `Play(Func<Motion, Motion> configure, VisualElement target)` | Define, bind, start. |
 | `Play(Func<Motion, Motion> configure, IEnumerable<VisualElement> targets)` | Define, bind, start. |
 | `ForwardAsync(Motion / configure, target / targets, CancellationToken cancellationToken = default)` | Bind and play forward. Returns the `Task` only. |
+| `ForwardAsync` / `ReverseAsync` with `IEnumerable<(VisualElement View, string Name)>` | Bind named views and play. The token stays last. |
 | `ReverseAsync(Motion / configure, target / targets, CancellationToken cancellationToken = default)` | Bind and play reverse. Returns the `Task` only. |
 
 `Motion` has the same `Bind` overloads as instance methods:
@@ -1059,6 +1064,16 @@ var timeline = Motion.Timeline(easing: Easing.CubicOut)
     .Add(Motion.Define(m => m.Rotate(0, 80).WithDuration(300)), at: 100, target: 1);
 
 timeline.Bind(box, image);
+```
+
+A beat can name that view. Pass `(view, name)` pairs to `Bind`, `Play`, `ForwardAsync`, or `ReverseAsync`. The view comes first. Pair order is still the index order and the stagger order. `target: "box"` is the pair named box. `target: 1` is the second pair. A beat uses the argument it was given. A missing name throws when the player is created. A blank name and the same name twice throw then too. `Then(motion, "box")` sets the beat id. The view name is `Then(motion, target: "box")`.
+
+```csharp
+var timeline = Motion.Timeline(easing: Easing.CubicOut)
+    .Add(Motion.Define(m => m.TranslateX(0, 48).WithDuration(300)), target: "box")
+    .Add(Motion.Define(m => m.Rotate(0, 80).WithDuration(300)), at: 100, target: 1);
+
+timeline.Bind((box, "box"), (image, "image"));
 ```
 
 The timeline can wait, and a beat can wait again before it moves. The fade uses the 280 ms default. The slide keeps that default and starts 200 ms after the fade ends.

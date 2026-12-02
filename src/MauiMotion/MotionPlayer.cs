@@ -39,10 +39,15 @@ public sealed class MotionPlayer : IDisposable
     double? _poseKick;
     List<PoseSpeed>? _handoff;
 
-    internal MotionPlayer(Motion motion, IReadOnlyList<VisualElement> targets, MotionClock? clock = null)
+    internal MotionPlayer(
+        Motion motion,
+        IReadOnlyList<VisualElement> targets,
+        MotionClock? clock = null,
+        IReadOnlyList<string?>? names = null)
     {
         Motion = motion ?? throw new ArgumentNullException(nameof(motion));
         _targets = targets as VisualElement[] ?? [.. targets];
+        CheckedNames(motion, _targets.Length, names);
         _clock = clock ?? new MotionClock();
         _clock.Connect(OnDelta);
         var parentSpan = motion.Duration;
@@ -50,7 +55,7 @@ public sealed class MotionPlayer : IDisposable
             ? StaggerEval.MaxDelayMs(_targets.Length, stagger)
             : 0;
         Duration = parentSpan == 0 ? 0 : parentSpan + (uint)Math.Round(maxDelay);
-        _runtimes = BuildRuntimes(motion, _targets, parentSpan, Duration);
+        _runtimes = BuildRuntimes(motion, _targets, parentSpan, Duration, names);
         NoteTracks();
         foreach (var target in _targets)
             MotionPlayers.Register(target, this);
@@ -115,8 +120,9 @@ public sealed class MotionPlayer : IDisposable
     internal static MotionPlayer Create(
         Motion motion,
         IReadOnlyList<VisualElement> targets,
-        MotionClock? clock = null)
-        => new(motion, targets, clock);
+        MotionClock? clock = null,
+        IReadOnlyList<string?>? names = null)
+        => new(motion, targets, clock, names);
 
     /// <summary>The recipe this player runs.</summary>
     public Motion Motion { get; }
@@ -1344,7 +1350,8 @@ public sealed class MotionPlayer : IDisposable
         Motion motion,
         VisualElement[] targets,
         uint parentSpan,
-        uint playerSpan)
+        uint playerSpan,
+        IReadOnlyList<string?>? names)
     {
         if (targets.Length == 0 || motion.Tracks.Count == 0)
             return [];
@@ -1359,9 +1366,9 @@ public sealed class MotionPlayer : IDisposable
                 : 0;
             foreach (var track in motion.Tracks)
             {
-                if (track.Target is int only && only != i)
+                if (!PlaysOn(track, i, names))
                     continue;
-                var delay = track.Target is null ? staggerDelay : 0;
+                var delay = Aimed(track) ? 0 : staggerDelay;
                 var begin = playerSpan == 0 ? 0 : (delay + track.Begin * parentSpan) / playerSpan;
                 var end = playerSpan == 0 ? 1 : (delay + track.End * parentSpan) / playerSpan;
                 if (track.Semantic == SemanticTrack.Transform)
@@ -1436,6 +1443,54 @@ public sealed class MotionPlayer : IDisposable
         }
 
         return [.. list];
+    }
+
+    static bool PlaysOn(MotionTrack track, int index, IReadOnlyList<string?>? names)
+    {
+        if (track.TargetName is string name)
+        {
+            return names is not null
+                && (uint)index < (uint)names.Count
+                && string.Equals(names[index], name, StringComparison.Ordinal);
+        }
+
+        return track.Target is not int only || only == index;
+    }
+
+    static bool Aimed(MotionTrack track)
+        => track.Target is not null || track.TargetName is not null;
+
+    static void CheckedNames(Motion motion, int viewCount, IReadOnlyList<string?>? names)
+    {
+        HashSet<string>? seen = null;
+        if (names is not null)
+        {
+            if (names.Count != viewCount)
+                throw new ArgumentException("Each bound view needs one name.", nameof(names));
+            seen = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < names.Count; i++)
+            {
+                var name = names[i];
+                if (string.IsNullOrWhiteSpace(name))
+                    throw new ArgumentException("A bound view name is blank.", nameof(names));
+                if (!seen.Add(name))
+                    throw new ArgumentException("A view name is used twice.", nameof(names));
+            }
+        }
+
+        var tracks = motion.Tracks;
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            var name = tracks[i].TargetName;
+            if (name is null)
+                continue;
+            if (seen is null)
+                throw new ArgumentException("A named timeline target needs a (view, name) bind.", nameof(names));
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("A timeline target name is blank.", nameof(motion));
+            if (!seen.Contains(name))
+                throw new ArgumentException("A timeline target name was not bound.", nameof(names));
+        }
     }
 
     static void WarnTargets(IReadOnlyList<MotionTrack> tracks, int count)
