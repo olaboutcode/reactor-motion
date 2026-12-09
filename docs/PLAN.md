@@ -2,7 +2,7 @@
 
 In-page view motion for MauiReactor. This repo is motion only.
 
-Reactor.Motion is an independent library. It is a port of Reactor.Animate. The public package and namespace is `Reactor.Motion`. The MAUI class library project is `MauiMotion`. Recipes are built with `Motion.Define`. `Play` stays `Play`.
+Reactor.Motion is an independent library. It is a port of Reactor.Animate. The public package and namespace is `Reactor.Motion`. The MAUI class library project is `src/ReactorMotion`. Recipes are built with `Motion.Define`. `Play` stays `Play`.
 
 ## Scope
 

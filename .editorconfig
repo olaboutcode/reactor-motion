@@ -49,7 +49,7 @@ generated_code = true
 generated_code = true
 
 # The recipe type is Motion, and the namespace is Reactor.Motion.
-[src/MauiMotion/Motion.cs]
+[src/ReactorMotion/Motion.cs]
 dotnet_diagnostic.MA0049.severity = none
 
 # xUnit names use underscores. The library itself does not.

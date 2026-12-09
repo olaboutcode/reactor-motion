@@ -1,6 +1,6 @@
 # Reactor.Motion
 
-Reactor.Motion is an independent library for in-page view motion in MauiReactor. It is a port of Reactor.Animate. The public package and namespace are `Reactor.Motion`. The class library project is `src/MauiMotion`. Recipes are built with `Motion`.
+Reactor.Motion is an independent library for in-page view motion in MauiReactor. It is a port of Reactor.Animate. The public package and namespace are `Reactor.Motion`. The class library project is `src/ReactorMotion`. Recipes are built with `Motion`.
 
 `docs/PLAN.md` is the scope and publish plan. `README.md` is the public API. XML comments on public members are part of that API. `llms.txt` is the agent index. It links these docs and does not restate them.
 
@@ -12,7 +12,7 @@ Lottie and Rive play authored files. They are not a model for this API.
 
 ## Layout
 
-- `src/MauiMotion` is the library. Public types live in `Reactor.Motion`. Implementation details live in `Reactor.Motion.Internals`.
+- `src/ReactorMotion` is the library. Public types live in `Reactor.Motion`. Implementation details live in `Reactor.Motion.Internals`.
 - `tests/MauiMotion.Tests` is xUnit. `InternalsVisibleTo` lets tests reach internal members.
 - `samples/Sample` is the MauiReactor gallery.
 - `Directory.Packages.props` holds package versions. `global.json` pins the SDK.

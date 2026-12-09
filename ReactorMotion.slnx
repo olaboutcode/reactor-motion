@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/MauiMotion/MauiMotion.csproj" />
+    <Project Path="src/ReactorMotion/ReactorMotion.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Sample/Sample.csproj">

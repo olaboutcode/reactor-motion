@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MauiMotion\MauiMotion.csproj" />
+    <ProjectReference Include="..\..\src\ReactorMotion\ReactorMotion.csproj" />
   </ItemGroup>
 
 </Project>
